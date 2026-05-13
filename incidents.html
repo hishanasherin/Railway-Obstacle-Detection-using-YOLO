@@ -1,0 +1,251 @@
+{% extends "layout.html" %}
+{% block page_title %}Live Operations Dashboard{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+
+    <!-- Left/Center Column: Video Feed & Stats -->
+    <div class="lg:col-span-2 flex flex-col gap-6">
+
+        <!-- Video Stream Player -->
+        <div
+            class="bg-black border border-gray-800 rounded-xl overflow-hidden relative flex-shrink-0 mx-auto w-full aspect-video shadow-2xl group">
+
+            <!-- Video feed image -->
+            <img id="video-feed" class="w-full h-full object-contain hidden" alt="Live Feed" />
+
+            <!-- Overlay when no signal -->
+            <div id="no-signal-overlay"
+                class="absolute inset-0 flex flex-col items-center justify-center bg-[#0a0a0a] z-10">
+                <div class="text-gray-600 mb-4 relative">
+                    <i class="ph ph-video-camera-slash text-6xl"></i>
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] to-transparent pointer-events-none">
+                    </div>
+                </div>
+                <h3 class="text-xl font-bold text-gray-500 tracking-widest font-mono">NO SIGNAL</h3>
+                <p class="text-gray-600 mt-2 text-sm">Select a video source to begin monitoring</p>
+            </div>
+
+            <!-- Camera UI Overlays (visible when playing) -->
+            <div id="camera-ui" class="absolute inset-0 pointer-events-none hidden">
+                <!-- Top Left: Camera Status -->
+                <div class="absolute top-4 left-4 flex flex-col gap-2">
+                    <div
+                        class="flex items-center bg-black/40 backdrop-blur-md rounded px-3 py-1.5 border border-white/10 shadow-lg">
+                        <span id="rec-dot"
+                            class="w-2.5 h-2.5 rounded-full bg-red-500 mr-2 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]"></span>
+                        <span class="text-white font-mono text-xs tracking-wider font-bold">CAM-1 MAIN</span>
+                    </div>
+                </div>
+
+                <!-- Top Right: Advanced Telemetry -->
+                <div class="absolute top-4 right-4 flex flex-col items-end gap-2">
+                    <div
+                        class="bg-black/40 backdrop-blur-md px-3 py-1.5 rounded border border-white/10 shadow-lg flex items-center">
+                        <span class="text-gray-400 font-mono text-[10px] uppercase mr-2">AI State</span>
+                        <span id="tel-ai-state"
+                            class="text-[#00ff88] font-mono text-xs font-bold shadow-[0_0_10px_rgba(0,255,136,0.3)]">ACTIVE</span>
+                    </div>
+                    <div
+                        class="bg-black/40 backdrop-blur-md px-3 py-1.5 rounded border border-white/10 shadow-lg flex items-center">
+                        <span class="text-gray-400 font-mono text-[10px] uppercase mr-2">Latency</span>
+                        <span id="tel-latency" class="text-white font-mono text-xs">14ms</span>
+                    </div>
+                    <div
+                        class="bg-black/40 backdrop-blur-md px-3 py-1.5 rounded border border-white/10 shadow-lg flex items-center">
+                        <span class="text-gray-400 font-mono text-[10px] uppercase mr-2">Confidence</span>
+                        <span id="tel-confidence" class="text-white font-mono text-xs">--%</span>
+                    </div>
+                </div>
+
+                <!-- Bottom Left: Timestamp -->
+                <div
+                    class="absolute bottom-4 left-4 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded border border-white/10 shadow-lg">
+                    <span id="cam-timestamp" class="text-white font-mono text-sm tracking-widest block"></span>
+                    <span id="cam-date" class="text-gray-400 font-mono text-[10px] block mt-0.5 uppercase"></span>
+                </div>
+
+                <!-- Corner brackets via CSS -->
+                <div class="absolute top-6 right-6 w-8 h-8 border-t border-r border-white/20 blur-[1px]"></div>
+                <div class="absolute bottom-6 right-6 w-8 h-8 border-b border-r border-white/20 blur-[1px]"></div>
+
+                <!-- Danger Overlay -->
+                <div id="danger-overlay"
+                    class="absolute inset-0 border-[8px] border-red-500/0 transition-all duration-300"></div>
+            </div>
+        </div>
+
+        <!-- Analytics Chart / Stats Area -->
+        <div class="bg-railway-panel border border-gray-800 rounded-xl p-4 flex flex-col h-64">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-white font-bold text-sm tracking-wider uppercase"><i
+                        class="ph ph-chart-line-up text-railway-accent mr-2"></i>Live Detection Analytics</span>
+                <div class="flex space-x-4">
+                    <div class="flex items-center">
+                        <span class="w-3 h-3 rounded-full bg-railway-accent mr-2"></span>
+                        <span class="text-xs text-gray-400">Total Found</span>
+                    </div>
+                    <div class="flex items-center">
+                        <span class="w-3 h-3 rounded-full bg-railway-danger mr-2"></span>
+                        <span class="text-xs text-gray-400">On Track</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Canvas for Chart.js -->
+            <div class="flex-1 relative w-full h-full">
+                <canvas id="analytics-chart"></canvas>
+            </div>
+
+            <!-- Small numerical summary -->
+            <div class="grid grid-cols-3 gap-2 mt-2 pt-2 border-t border-gray-800 text-center">
+                <div>
+                    <span class="text-gray-500 text-[10px] uppercase block">Status</span>
+                    <span id="stat-status" class="text-green-500 font-mono font-bold text-xs mt-1 block">STANDBY</span>
+                </div>
+                <div>
+                    <span class="text-gray-500 text-[10px] uppercase block">Processed Frames</span>
+                    <span id="stat-frames" class="text-white font-mono font-bold text-sm mt-1 block">0</span>
+                </div>
+                <div>
+                    <span class="text-railway-danger/80 text-[10px] uppercase block">Current Danger</span>
+                    <div class="flex items-center justify-center mt-1">
+                        <span id="stat-on-track" class="text-white font-mono font-bold text-sm">0</span>
+                        <i id="danger-icon"
+                            class="ph-fill ph-warning-circle text-railway-danger ml-1 text-sm hidden"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Right Column: Controls & Side Log -->
+    <div class="flex flex-col gap-6">
+
+        <!-- Controls Panel -->
+        <div class="bg-railway-panel border border-gray-800 rounded-xl p-5">
+            <h3
+                class="text-sm font-bold text-white uppercase tracking-widest border-b border-gray-800 pb-3 mb-4 flex items-center">
+                <i class="ph ph-sliders mr-2 text-railway-accent"></i> Controls
+            </h3>
+
+            <!-- Source Selection -->
+            <div class="space-y-4 mb-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="startProcessing('camera')"
+                        class="bg-[#2196f3]/10 hover:bg-[#2196f3]/20 border border-[#2196f3]/30 text-[#2196f3] rounded-lg py-2 px-2 font-medium transition-colors text-xs flex items-center justify-center">
+                        <i class="ph ph-webcam mr-1 text-base"></i> Live Cam
+                    </button>
+                    <button onclick="selectAndStartVideo()"
+                        class="bg-[#9c27b0]/10 hover:bg-[#9c27b0]/20 border border-[#9c27b0]/30 text-[#9c27b0] rounded-lg py-2 px-2 font-medium transition-colors text-xs flex items-center justify-center shadow">
+                        <i class="ph ph-folder-open mr-1 text-base"></i> Select Video
+                    </button>
+                </div>
+
+                <button id="btn-stop" onclick="stopProcessing()"
+                    class="w-full bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-500 rounded-lg py-2 text-xs font-bold transition-colors opacity-50 cursor-not-allowed flex items-center justify-center"
+                    disabled>
+                    <i class="ph-bold ph-stop mr-1"></i> STOP
+                </button>
+            </div>
+
+            <!-- Calibration Controls -->
+            <h3
+                class="text-sm font-bold text-white uppercase tracking-widest border-b border-gray-800 pb-2 mb-3 mt-6 flex items-center">
+                <i class="ph ph-crosshair mr-2 text-railway-warning"></i> Calibration
+            </h3>
+
+            <p class="text-[10px] text-gray-400 mb-3 leading-tight">Define track area manually if AI fails to detect the
+                rails automatically.</p>
+
+            <div id="calib-ui-start" class="space-y-3">
+                <div class="flex items-center space-x-4 mb-2 bg-black/20 p-2 rounded">
+                    <label class="flex items-center text-xs text-gray-300 cursor-pointer">
+                        <input type="radio" name="calib_mode" value="line"
+                            class="mr-2 text-railway-accent focus:ring-railway-accent" checked>
+                        Straight Line
+                    </label>
+                    <label class="flex items-center text-xs text-gray-300 cursor-pointer">
+                        <input type="radio" name="calib_mode" value="curve"
+                            class="mr-2 text-railway-accent focus:ring-railway-accent">
+                        Curved Track
+                    </label>
+                </div>
+                <button onclick="startCalibration()"
+                    class="w-full bg-railway-warning/10 hover:bg-railway-warning/20 border border-railway-warning/30 text-railway-warning rounded-lg py-2 text-xs font-bold transition-colors flex items-center justify-center">
+                    <i class="ph-bold ph-pencil-simple line mr-2"></i> Draw Track Area
+                </button>
+            </div>
+
+            <div id="calib-ui-active" class="hidden space-y-2">
+                <div class="bg-black/30 rounded p-2 border border-gray-700">
+                    <p id="calib-instruction" class="text-xs text-railway-accent font-mono text-center">Click 2 points
+                        for LEFT rail</p>
+                </div>
+
+                <div id="calib-curve-controls" class="hidden my-2">
+                    <button id="btn-curve-next" onclick="advanceCurveCalibration()"
+                        class="w-full bg-[#2196f3]/20 hover:bg-[#2196f3]/30 border border-[#2196f3]/50 text-[#2196f3] rounded text-xs py-1.5 font-bold">
+                        Next Rail <i class="ph ph-arrow-right ml-1"></i>
+                    </button>
+                    <button id="btn-curve-done" onclick="finishCurveCalibration()"
+                        class="w-full bg-railway-accent/20 hover:bg-railway-accent/30 border border-railway-accent/50 text-railway-accent rounded text-xs py-1.5 font-bold hidden">
+                        Done Calibration <i class="ph ph-check ml-1"></i>
+                    </button>
+                </div>
+
+                <div id="calib-ui-active" class="hidden space-y-2">
+                    <div class="bg-black/30 rounded p-2 border border-gray-700">
+                        <p id="calib-instruction" class="text-xs text-railway-accent font-mono text-center">Click 2
+                            points
+                            for LEFT rail</p>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="cancelCalibration()"
+                            class="flex-1 bg-gray-700 hover:bg-gray-600 text-white rounded text-xs py-1.5">Cancel</button>
+                        <button onclick="clearCalibrationPoints()"
+                            class="flex-1 bg-gray-700 hover:bg-gray-600 text-white rounded text-xs py-1.5">Reset
+                            Points</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Live Incident Log Mini -->
+            <div class="bg-railway-panel border border-gray-800 rounded-xl p-5 flex-1 flex flex-col min-h-0">
+                <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-4">
+                    <h3 class="text-sm font-bold text-white uppercase tracking-widest flex items-center">
+                        <i class="ph ph-list-dashes mr-2 text-railway-accent"></i> Live Activity
+                    </h3>
+                    <a href="{{ url_for('incidents') }}" class="text-xs text-railway-accent hover:underline">View
+                        All</a>
+                </div>
+
+                <div id="mini-log-container" class="flex-1 overflow-y-auto space-y-3 scrollbar-hide">
+                    <!-- Log entries injected here -->
+                    <div class="text-center text-gray-600 text-sm mt-10">No recent activity</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    {% endblock %}
+
+    {% block scripts %}
+    <!-- Chart.js for Dashboard Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Audio initialisation workaround
+        document.addEventListener('click', function initAudio() {
+            const audio = document.getElementById('alert-audio');
+            if (audio) {
+                audio.load();
+                audio.play().then(() => {
+                    audio.pause();
+                    audio.currentTime = 0;
+                }).catch(e => console.log("Audio unlocked but empty"));
+                document.removeEventListener('click', initAudio);
+            }
+        }, { once: true });
+    </script>
+    {% endblock %}

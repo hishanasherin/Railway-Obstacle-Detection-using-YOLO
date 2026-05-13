@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Railway Control Room</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        railway: {
+                            dark: '#0a0a0a',
+                            panel: '#1a1a1a',
+                            lighter: '#252525',
+                            accent: '#00ff88',
+                            accentHover: '#00cc66',
+                            danger: '#ff4444',
+                            warning: '#ff9800'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+
+<body class="bg-railway-dark text-gray-300 font-sans h-screen overflow-hidden flex">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-railway-panel border-r border-gray-800 flex flex-col transition-all duration-300">
+        <div class="h-20 flex items-center px-6 border-b border-gray-800">
+            <i class="ph-fill ph-train text-railway-accent text-3xl mr-3"></i>
+            <div>
+                <h1 class="text-white font-bold text-lg tracking-wide leading-tight">RAILWAY</h1>
+                <p class="text-xs text-railway-accent font-mono uppercase tracking-widest">Control Room</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto py-6 px-4 space-y-2">
+            <a href="{{ url_for('index') }}"
+                class="flex items-center px-4 py-3 rounded-lg transition-colors {% if active_page == 'dashboard' %}bg-railway-accent/10 text-railway-accent font-medium{% else %}hover:bg-railway-lighter hover:text-white{% endif %}">
+                <i class="ph ph-squares-four text-xl mr-3"></i>
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('control_room') }}"
+                class="flex items-center px-4 py-3 rounded-lg transition-colors {% if active_page == 'control_room' %}bg-railway-accent/10 text-railway-accent font-medium{% else %}hover:bg-railway-lighter hover:text-white{% endif %}">
+                <i class="ph ph-video-camera text-xl mr-3"></i>
+                Control Room
+            </a>
+
+            <a href="{{ url_for('incidents') }}"
+                class="flex items-center px-4 py-3 rounded-lg transition-colors {% if active_page == 'incidents' %}bg-railway-accent/10 text-railway-accent font-medium{% else %}hover:bg-railway-lighter hover:text-white{% endif %}">
+                <i class="ph ph-warning-octagon text-xl mr-3"></i>
+                Incidents
+                <!-- Badge for new incidents (updated via JS) -->
+                <span id="nav-incident-badge"
+                    class="ml-auto bg-railway-danger text-white text-[10px] font-bold px-2 py-0.5 rounded-full hidden">NEW</span>
+            </a>
+
+            <a href="{{ url_for('recordings') }}"
+                class="flex items-center px-4 py-3 rounded-lg transition-colors {% if active_page == 'recordings' %}bg-railway-accent/10 text-railway-accent font-medium{% else %}hover:bg-railway-lighter hover:text-white{% endif %}">
+                <i class="ph ph-film-strip text-xl mr-3"></i>
+                Recordings
+            </a>
+
+            <a href="{{ url_for('settings') }}"
+                class="flex items-center px-4 py-3 rounded-lg transition-colors {% if active_page == 'settings' %}bg-railway-accent/10 text-railway-accent font-medium{% else %}hover:bg-railway-lighter hover:text-white{% endif %}">
+                <i class="ph ph-gear text-xl mr-3"></i>
+                Settings
+            </a>
+        </nav>
+
+        <div class="p-4 border-t border-gray-800">
+            <div class="flex items-center mb-4 px-2">
+                <div
+                    class="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-white font-bold mr-3">
+                    {{ session.get('username', 'A')[0].upper() }}
+                </div>
+                <div>
+                    <p class="text-sm text-white font-medium">{{ session.get('username', 'Admin') }}</p>
+                    <p class="text-xs text-gray-500">Operator</p>
+                </div>
+            </div>
+            <a href="{{ url_for('logout') }}"
+                class="flex items-center justify-center w-full py-2 px-4 rounded-lg bg-railway-lighter hover:bg-red-500/10 hover:text-red-400 border border-gray-700 transition-colors text-sm font-medium">
+                <i class="ph ph-sign-out mr-2"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative">
+        <!-- Top Header -->
+        <header class="h-20 bg-railway-panel border-b border-gray-800 flex items-center justify-between px-8 z-10">
+            <h2 class="text-xl text-white font-semibold">{% block page_title %}Dashboard{% endblock %}</h2>
+
+            <div class="flex items-center space-x-6">
+                <!-- Global Status Indicator -->
+                <div class="flex items-center">
+                    <span class="relative flex h-3 w-3 mr-2">
+                        <span id="status-ping"
+                            class="animate-ping absolute inline-flex h-full w-full rounded-full bg-gray-500 opacity-75"></span>
+                        <span id="status-dot" class="relative inline-flex rounded-full h-3 w-3 bg-gray-500"></span>
+                    </span>
+                    <span id="global-status-text" class="text-sm font-medium text-gray-400 tracking-wider">SYSTEM
+                        STANDBY</span>
+                </div>
+
+                <div class="text-right">
+                    <p id="clock-time" class="text-white font-mono text-lg leading-none"></p>
+                    <p id="clock-date" class="text-gray-500 text-xs mt-1"></p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <div class="flex-1 overflow-auto p-6 scrollbar-hide relative z-0">
+            {% block content %}{% endblock %}
+        </div>
+
+        <!-- Audio player for alerts -->
+        <audio id="alert-audio" src="{{ url_for('static', filename='alarm.mp3') }}" preload="auto"></audio>
+    </main>
+
+    <!-- Global JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

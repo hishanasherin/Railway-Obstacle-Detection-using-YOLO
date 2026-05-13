@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Railway Control Room</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        railway: {
+                            dark: '#0a0a0a',
+                            panel: '#1a1a1a',
+                            accent: '#00ff88',
+                            accentHover: '#00cc66',
+                            danger: '#ff4444'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+
+<body class="bg-railway-dark min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+
+    <!-- Background Decor -->
+    <div
+        class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10 pointer-events-none">
+    </div>
+    <div
+        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-railway-accent/5 rounded-full blur-[120px] pointer-events-none">
+    </div>
+
+    <div
+        class="w-full max-w-md bg-railway-panel border border-gray-800 rounded-2xl shadow-2xl relative z-10 overflow-hidden">
+
+        <!-- Header -->
+        <div class="p-8 text-center border-b border-gray-800 bg-black/20">
+            <div
+                class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-railway-accent/10 mb-4 border border-railway-accent/20">
+                <i class="ph-fill ph-train text-railway-accent text-3xl"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-white tracking-wide">RAILWAY</h1>
+            <p class="text-railway-accent font-mono text-sm tracking-widest mt-1">CONTROL ROOM</p>
+        </div>
+
+        <!-- Form -->
+        <div class="p-8">
+            <p class="text-gray-400 text-sm mb-6 text-center">Enter your operator credentials to access the system.</p>
+
+            {% if error %}
+            <div
+                class="bg-railway-danger/10 border border-railway-danger/30 text-railway-danger text-sm p-3 rounded-lg mb-6 flex items-start">
+                <i class="ph-fill ph-warning-circle text-lg mr-2 mt-0.5"></i>
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('login') }}" class="space-y-5">
+                <div>
+                    <label class="block text-gray-400 text-xs font-bold mb-2 uppercase tracking-wider" for="username">
+                        Username
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="ph ph-user text-gray-500 text-lg"></i>
+                        </div>
+                        <input
+                            class="w-full bg-black/40 border border-gray-700 text-white rounded-lg py-3 pl-10 pr-4 focus:outline-none focus:border-railway-accent focus:ring-1 focus:ring-railway-accent transition-colors placeholder-gray-600"
+                            id="username" name="username" type="text" placeholder="Enter username" required autofocus>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-gray-400 text-xs font-bold mb-2 uppercase tracking-wider" for="password">
+                        Password
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="ph ph-lock-key text-gray-500 text-lg"></i>
+                        </div>
+                        <input
+                            class="w-full bg-black/40 border border-gray-700 text-white rounded-lg py-3 pl-10 pr-4 focus:outline-none focus:border-railway-accent focus:ring-1 focus:ring-railway-accent transition-colors placeholder-gray-600"
+                            id="password" name="password" type="password" placeholder="Enter password" required>
+                    </div>
+                </div>
+
+                <button
+                    class="w-full bg-railway-accent hover:bg-railway-accentHover text-black font-bold py-3.5 px-4 rounded-lg transition-colors flex items-center justify-center mt-8 group"
+                    type="submit">
+                    <i class="ph-bold ph-sign-in mr-2 transition-transform group-hover:translate-x-1"></i>
+                    AUTHENTICATE
+                </button>
+            </form>
+        </div>
+    </div>
+</body>
+
+</html>

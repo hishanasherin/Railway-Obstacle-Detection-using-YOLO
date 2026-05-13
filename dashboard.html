@@ -1,0 +1,247 @@
+{% extends "layout.html" %}
+{% block page_title %}Multi-Camera Control Room{% endblock %}
+
+{% block content %}
+<div class="flex h-full gap-6">
+
+    <!-- Left Column: Controls (similar to desktop layout) -->
+    <div class="w-80 flex flex-col gap-6 shrink-0 h-full">
+
+        <!-- Camera Controls -->
+        <div class="bg-railway-panel border border-gray-800 rounded-xl p-5">
+            <h3
+                class="text-sm font-bold text-white uppercase tracking-widest border-b border-gray-800 pb-3 mb-4 flex items-center">
+                <i class="ph ph-camera text-railway-accent mr-2 text-lg"></i> System Controls
+            </h3>
+
+            <div class="space-y-4">
+                <button onclick="startProcessing('camera')"
+                    class="w-full bg-[#ff3b3b]/10 hover:bg-[#ff3b3b]/20 border border-[#ff3b3b]/50 text-[#ff3b3b] rounded-lg py-3 font-bold transition-all text-sm flex items-center justify-center uppercase shadow-[0_0_15px_rgba(255,59,59,0.1)]">
+                    <i class="ph-bold ph-video-camera mr-2 text-lg"></i> Start Live Monitoring
+                </button>
+
+                <!-- Removed Testing Sources -->
+
+                <div class="border-t border-gray-800 pt-4 mt-6">
+                    <button id="btn-stop" onclick="stopProcessing()"
+                        class="w-full bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-500 rounded-lg py-3 font-medium transition-colors opacity-50 cursor-not-allowed flex items-center justify-center"
+                        disabled>
+                        <i class="ph-bold ph-stop mr-2"></i> STOP SYSTEM
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Calibration Card (Sidebar) -->
+        <div id="calibration-section" class="bg-railway-panel border border-gray-800 rounded-xl p-5 mb-6">
+            <h3
+                class="text-sm font-bold text-white uppercase tracking-widest border-b border-gray-800 pb-2 mb-3 flex items-center">
+                <i class="ph ph-crosshair mr-2 text-railway-warning"></i> Manual Track Calibration
+            </h3>
+
+            <p class="text-[10px] text-gray-400 mb-3 leading-tight">Define track area manually if AI fails to detect the
+                rails.</p>
+
+            <div id="calibration-sidebar-controls" class="block">
+                <p id="calib-instruction"
+                    class="text-xs text-railway-accent font-mono text-center bg-black/30 p-2 rounded mb-3">Click points
+                    to trace the tracks.</p>
+
+                <div
+                    class="w-full flex justify-between items-center mb-3 bg-gray-900 rounded p-2 border border-gray-800">
+                    <span
+                        class="text-[10px] font-mono text-gray-400 uppercase tracking-widest leading-none">Mode:</span>
+                    <div class="flex space-x-1">
+                        <button id="btn-mode-line" onclick="setCalibMode('line')"
+                            class="px-2 py-1 rounded bg-railway-warning text-black text-[10px] font-bold shadow transition-colors">Line</button>
+                        <button id="btn-mode-curve" onclick="setCalibMode('curve')"
+                            class="px-2 py-1 rounded bg-gray-700 text-gray-300 text-[10px] font-bold hover:bg-gray-600 transition-colors">Curve</button>
+                    </div>
+                </div>
+
+                <div class="w-full grid grid-cols-2 gap-2">
+                    <button onclick="undoCalibrationPoint()"
+                        class="bg-gray-700 hover:bg-gray-600 focus:outline-none focus:ring focus:ring-gray-500 text-white rounded py-2 text-xs font-bold transition-colors">Undo
+                        Point</button>
+                    <button id="calib-next-btn" onclick="nextCalibrationStage()"
+                        class="bg-railway-accent hover:bg-[#00cc66] focus:outline-none focus:ring focus:ring-railway-accent text-black rounded py-2 text-xs font-bold transition-colors shadow">Start
+                        Calib</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Track Mini-Map -->
+        <div class="bg-railway-panel border border-gray-800 rounded-xl p-5 mb-6">
+            <h3
+                class="text-sm font-bold text-white uppercase tracking-widest border-b border-gray-800 pb-2 mb-3 flex items-center">
+                <i class="ph ph-map-trifold mr-2 text-railway-accent"></i> Track Mini-Map
+            </h3>
+
+            <div
+                class="relative w-full h-32 bg-[#0a0a0a] rounded-lg border border-gray-700 overflow-hidden flex items-center justify-center p-2">
+                <!-- Simple SVG Map representation -->
+                <svg width="100%" height="100%" viewBox="0 0 200 100" class="overflow-visible">
+                    <!-- Tracks -->
+                    <line x1="0" y1="50" x2="200" y2="50" stroke="#333" stroke-width="8" stroke-dasharray="4 2" />
+                    <line x1="100" y1="0" x2="100" y2="100" stroke="#333" stroke-width="8" stroke-dasharray="4 2" />
+                    <path d="M 0 100 Q 100 100 100 0" fill="none" stroke="#222" stroke-width="6"
+                        stroke-dasharray="4 2" />
+
+                    <!-- Nodes -->
+                    <!-- CAM 1: Main Line (Center) -->
+                    <circle id="map-node-cam1" cx="100" cy="50" r="8" fill="#555"
+                        class="transition-colors duration-300" />
+                    <text x="110" y="45" fill="#888" font-size="8" font-family="monospace">CAM1</text>
+
+                    <!-- CAM 2: Crossing A (Left) -->
+                    <circle id="map-node-cam2" cx="30" cy="50" r="6" fill="#00cc66"
+                        class="transition-colors duration-300" />
+                    <text x="25" y="40" fill="#888" font-size="7" font-family="monospace">CAM2</text>
+
+                    <!-- CAM 3: Station South (Top) -->
+                    <circle id="map-node-cam3" cx="100" cy="20" r="6" fill="#00cc66"
+                        class="transition-colors duration-300" />
+                    <text x="110" y="22" fill="#888" font-size="7" font-family="monospace">CAM3</text>
+
+                    <!-- CAM 4: Yard Entrance (Bottom Right curve) -->
+                    <circle id="map-node-cam4" cx="70" cy="85" r="6" fill="#00cc66"
+                        class="transition-colors duration-300" />
+                    <text x="75" y="95" fill="#888" font-size="7" font-family="monospace">CAM4</text>
+                </svg>
+
+                <!-- Radar scanning effect overlay -->
+                <div
+                    class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_50%,rgba(0,0,0,0.8)_100%)] pointer-events-none">
+                </div>
+            </div>
+        </div>
+
+        <!-- Global Status -->
+        <div class="bg-railway-panel border border-gray-800 rounded-xl p-5 flex-1 flex flex-col">
+            <h3
+                class="text-sm font-bold text-white uppercase tracking-widest border-b border-gray-800 pb-3 mb-4 flex items-center">
+                <i class="ph ph-activity text-railway-accent mr-2 text-lg"></i> Status Overview
+            </h3>
+
+            <div class="space-y-4 flex-1">
+                <div>
+                    <span class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-1 block">System
+                        State</span>
+                    <span id="stat-status" class="text-gray-400 font-mono font-bold text-lg">STANDBY</span>
+                </div>
+                <div>
+                    <span class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-1 block">Total
+                        Detections</span>
+                    <span id="stat-total-obs" class="text-white font-mono font-bold text-2xl">0</span>
+                </div>
+                <div>
+                    <span class="text-railway-danger/80 text-xs font-bold uppercase tracking-wider mb-1 block">Critical
+                        Obstacles</span>
+                    <div class="flex items-center">
+                        <span id="stat-on-track" class="text-white font-mono font-bold text-3xl">0</span>
+                        <i id="danger-icon"
+                            class="ph-fill ph-warning-circle text-railway-danger ml-2 text-2xl hidden animate-pulse"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: 2x2 Grid -->
+    <div class="flex-1 grid grid-cols-2 grid-rows-2 gap-4 h-full min-h-0">
+
+        <!-- CAM 1 (Main Feed) -->
+        <div class="bg-[#1e1e1e] border border-gray-800 rounded-xl overflow-hidden relative flex flex-col">
+            <div class="bg-[#2d2d2d] h-8 flex items-center justify-between px-3 shrink-0">
+                <div class="flex items-center">
+                    <span id="cam1-status" class="text-gray-500 mr-2 text-xs">●</span>
+                    <span class="text-white font-bold text-xs">CAM 1: MAIN LINE</span>
+                </div>
+                <span class="text-xs text-gray-500 font-mono" id="cam1-time">--:--:--</span>
+            </div>
+            <div class="flex-1 relative bg-[#0a0a0a] flex items-center justify-center overflow-hidden">
+                <!-- Video image -->
+                <img id="video-feed" class="w-full h-full object-contain hidden z-10" alt="Live Feed" />
+
+                <!-- Drawing Canvas Overlay -->
+                <canvas id="calib-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
+
+                <!-- Danger Overlay -->
+                <div id="danger-overlay"
+                    class="absolute inset-0 border-[6px] border-red-500/0 transition-all duration-300 pointer-events-none z-30">
+                </div>
+
+                <!-- Placeholder text -->
+                <span id="cam1-placeholder" class="text-gray-600 font-bold text-xl tracking-widest font-mono">NO
+                    SIGNAL</span>
+
+                <!-- Calibration moved to sidebar -->
+            </div>
+        </div>
+
+        <!-- CAM 2 (Placeholder) -->
+        <div class="bg-[#1e1e1e] border border-gray-800 rounded-xl overflow-hidden relative flex flex-col">
+            <div class="bg-[#2d2d2d] h-8 flex items-center justify-between px-3 shrink-0">
+                <div class="flex items-center">
+                    <span id="cam2-status" class="text-green-500 mr-2 text-xs">●</span>
+                    <span class="text-white font-bold text-xs">CAM 2: CROSSING A</span>
+                </div>
+            </div>
+            <div class="flex-1 relative bg-[#0a0a0a] flex items-center justify-center overflow-hidden w-full h-full">
+                <!-- Video image -->
+                <img id="cam2-feed" src="/dummy_feed/1" class="w-full h-full object-cover" alt="Dummy Feed 1" />
+                <span id="cam2-placeholder" class="text-gray-600 font-bold text-xl tracking-widest font-mono hidden">NO
+                    SIGNAL</span>
+            </div>
+        </div>
+
+        <!-- CAM 3 (Placeholder) -->
+        <div class="bg-[#1e1e1e] border border-gray-800 rounded-xl overflow-hidden relative flex flex-col">
+            <div class="bg-[#2d2d2d] h-8 flex items-center justify-between px-3 shrink-0">
+                <div class="flex items-center">
+                    <span id="cam3-status" class="text-green-500 mr-2 text-xs">●</span>
+                    <span class="text-white font-bold text-xs">CAM 3: STATION SOUTH</span>
+                </div>
+            </div>
+            <div class="flex-1 relative bg-[#0a0a0a] flex items-center justify-center overflow-hidden w-full h-full">
+                <!-- Video image -->
+                <img id="cam3-feed" src="/dummy_feed/2" class="w-full h-full object-cover" alt="Dummy Feed 2" />
+                <span id="cam3-placeholder" class="text-gray-600 font-bold text-xl tracking-widest font-mono hidden">NO
+                    SIGNAL</span>
+            </div>
+        </div>
+
+        <!-- CAM 4 (Placeholder) -->
+        <div class="bg-[#1e1e1e] border border-gray-800 rounded-xl overflow-hidden relative flex flex-col">
+            <div class="bg-[#2d2d2d] h-8 flex items-center justify-between px-3 shrink-0">
+                <div class="flex items-center">
+                    <span id="cam4-status" class="text-green-500 mr-2 text-xs">●</span>
+                    <span class="text-white font-bold text-xs">CAM 4: YARD ENTRANCE</span>
+                </div>
+            </div>
+            <div class="flex-1 relative bg-[#0a0a0a] flex items-center justify-center overflow-hidden w-full h-full">
+                <!-- Video image -->
+                <img id="cam4-feed" src="/dummy_feed/3" class="w-full h-full object-cover" alt="Dummy Feed 3" />
+                <span id="cam4-placeholder" class="text-gray-600 font-bold text-xl tracking-widest font-mono hidden">NO
+                    SIGNAL</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Audio initialisation workaround
+    document.addEventListener('click', function initAudio() {
+        const audio = document.getElementById('alert-audio');
+        if (audio) {
+            audio.load();
+            audio.play().then(() => { audio.pause(); audio.currentTime = 0; }).catch(e => { });
+            document.removeEventListener('click', initAudio);
+        }
+    }, { once: true });
+</script>
+<script src="{{ url_for('static', filename='js/control_room.js') }}"></script>
+{% endblock %}
